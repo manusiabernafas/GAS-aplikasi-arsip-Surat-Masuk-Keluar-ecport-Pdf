@@ -1,0 +1,888 @@
+// Konfigurasi
+const CONFIG = {
+  SPREADSHEET_ID: '16UUq3eOukMMpe7mPKd5SJw3KHNgBBmx7pWJwjOH5DPE', // Ganti dengan ID Google Sheet Anda
+  DRIVE_BASE_FOLDER_NAME: 'ARSIP DIGITAL', // Nama folder induk yang akan dibuat otomatis
+  USERS_SHEET: 'Users',
+  ARSIP_SHEET: 'Arsip',
+  ACTIVITY_LOG_SHEET: 'ActivityLog'
+};
+
+
+// ==================== FUNGSI UTAMA & ROUTING (SUDAH DIPERBAIKI) ====================
+/**
+ * Fungsi ini menangani permintaan GET ke web app.
+ * Ini berfungsi sebagai router untuk menampilkan halaman yang benar.
+ * Halaman default adalah 'login'.
+ * Keamanan diterapkan untuk halaman 'admin' dan 'user'.
+ */
+function doGet(e) {
+  // Menjadikan 'login' sebagai halaman default jika tidak ada parameter 'page'
+  const page = e.parameter.page || 'login';
+  let template;
+
+  switch (page) {
+    case 'login':
+      template = HtmlService.createTemplateFromFile('login');
+      break;
+
+    case 'admin':
+      const adminSession = getSession();
+      // KEAMANAN: Jika pengguna mencoba mengakses halaman admin tanpa sesi Admin yang valid,
+      // tampilkan halaman "Akses Ditolak" yang sudah didesain.
+      if (!adminSession || adminSession.role !== 'Admin') {
+        // --- PERUBAHAN DI SINI ---
+        // Menggunakan createTemplate(...).evaluate() agar scriptlet dieksekusi
+        return HtmlService.createTemplate(deniedPageHtml).evaluate()
+          .setTitle('Akses Ditolak')
+          .addMetaTag("viewport", "width=device-width, initial-scale=1.0");
+      }
+      template = HtmlService.createTemplateFromFile('admin');
+      template.user = adminSession;
+      break;
+
+    case 'user':
+      const userSession = getSession();
+      // KEAMANAN: Jika pengguna mencoba mengakses halaman user tanpa sesi yang valid,
+      // tampilkan halaman "Akses Ditolak" yang sudah didesain.
+      if (!userSession) {
+        // --- PERUBAHAN DI SINI ---
+        // Menggunakan createTemplate(...).evaluate() agar scriptlet dieksekusi
+        return HtmlService.createTemplate(deniedPageHtml).evaluate()
+          .setTitle('Akses Ditolak')
+          .addMetaTag("viewport", "width=device-width, initial-scale=1.0");
+      }
+      template = HtmlService.createTemplateFromFile('user');
+      template.user = userSession;
+      break;
+
+    default:
+      // Jika parameter 'page' tidak dikenali (misal: ...?page=halamansalah),
+      // arahkan pengguna kembali ke halaman login sebagai fallback.
+      template = HtmlService.createTemplateFromFile('login');
+      break;
+  }
+
+  // Mengevaluasi template HTML dan mengaturnya sebelum dikirim ke browser.
+  return template.evaluate()
+    .setTitle('ARSIP DIGITAL')
+    .addMetaTag("viewport", "width=device-width, initial-scale=1.0")
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+    .setFaviconUrl('https://disippus.trenggalekkab.go.id/wp-content/uploads/2021/09/jikn.png');
+}
+
+function include(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
+// ==================== HALAMAN AKSES DITOLAK (VERSI FINAL) ====================
+// Variabel ini berisi seluruh kode HTML untuk halaman "Akses Ditolak" yang sudah didesain.
+const deniedPageHtml = `
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akses Ditolak</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #3b82f6;
+            --primary-hover: #2563eb;
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+            --bg-color: #f1f5f9;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+            color: var(--text-dark);
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            padding: 2.5rem;
+            text-align: center;
+            max-width: 450px;
+            width: 100%;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeInSlideUp 0.7s ease-out 0.2s forwards;
+        }
+
+        @keyframes fadeInSlideUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .illustration {
+            width: 200px;
+            height: auto;
+            margin-bottom: 1.5rem;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 0 0 0.5rem 0;
+            color: var(--text-dark);
+        }
+
+        p {
+            color: var(--text-light);
+            font-size: 1rem;
+            line-height: 1.6;
+            margin: 0 0 2rem 0;
+        }
+
+        .btn {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+            color: white;
+            font-weight: 600;
+            text-decoration: none;
+            padding: 0.8rem 2rem;
+            border-radius: 8px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 20px rgba(59, 130, 246, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <img src="https://png.pngtree.com/png-clipart/20230806/original/pngtree-access-denied-sign-or-stamp-mistake-emblem-rubber-vector-picture-image_9949548.png" alt="Ilustrasi Keamanan" class="illustration">
+        <h1>Akses Ditolak</h1>
+        <p>Maaf, Anda tidak memiliki izin yang diperlukan untuk melihat halaman ini. Silakan kembali dan login dengan akun yang benar.</p>
+        
+        <a href="<?= ScriptApp.getService().getUrl() ?>" class="btn">Kembali ke Halaman Login</a>
+    </div>
+</body>
+</html>
+`;
+
+// ==================== SESSION MANAGEMENT ====================
+function setSession(userData) {
+  const session = Session.getActiveUser().getEmail();
+  PropertiesService.getScriptProperties().setProperty('session_' + session, JSON.stringify(userData));
+}
+
+function getSession() {
+  const session = Session.getActiveUser().getEmail();
+  const userData = PropertiesService.getScriptProperties().getProperty('session_' + session);
+  return userData ? JSON.parse(userData) : null;
+}
+
+function clearSession() {
+  const session = Session.getActiveUser().getEmail();
+  PropertiesService.getScriptProperties().deleteProperty('session_' + session);
+}
+
+// ==================== AUTHENTICATION ====================
+function login(username, password) {
+  try {
+    const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.USERS_SHEET);
+    const data = sheet.getDataRange().getValues();
+    
+    for (let i = 1; i < data.length; i++) {
+      if (data[i][0] === username && data[i][1] === password) {
+        if (data[i][3] === 'Nonaktif') {
+          return { success: false, message: 'Akun Anda telah dinonaktifkan.' };
+        }
+        const userData = {
+          username: data[i][0],
+          role: data[i][2],
+          status: data[i][3]
+        };
+        setSession(userData);
+        return { success: true, user: userData };
+      }
+    }
+    return { success: false, message: 'Username atau password salah' };
+  } catch (error) {
+    return { success: false, message: 'Error: ' + error.toString() };
+  }
+}
+
+function logout() {
+  clearSession();
+  return { success: true };
+}
+
+// ==================== FUNGSI PEMBANTU DRIVE ====================
+function getOrCreateFolder_(parentFolder, folderName) {
+  const folders = parentFolder.getFoldersByName(folderName);
+  if (folders.hasNext()) {
+    return folders.next();
+  } else {
+    return parentFolder.createFolder(folderName);
+  }
+}
+
+// ==================== ACTIVITY LOGGING ====================
+function logActivity(username, action, arsipId, arsipNama) {
+  try {
+    const logSheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.ACTIVITY_LOG_SHEET);
+    logSheet.appendRow([new Date(), username, action, arsipId, arsipNama]);
+  } catch (error) {
+    console.error("Failed to log activity: " + error.toString());
+  }
+}
+
+function getRecentActivity() {
+  try {
+    const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.ACTIVITY_LOG_SHEET);
+    const data = sheet.getDataRange().getValues();
+    if (data.length < 2) {
+        return { success: true, data: [] };
+    }
+    const activities = data.slice(1).map(row => ({
+        timestamp: formatDateForClient(row[0]),
+        username: row[1],
+        action: row[2],
+        arsipId: row[3],
+        arsipNama: row[4]
+    }));
+    const recentActivities = activities.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).slice(0, 5);
+    return { success: true, data: recentActivities };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
+}
+
+
+// ==================== ARSIP MANAGEMENT ====================
+function getAllArsip() {
+  try {
+    const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.ARSIP_SHEET);
+    const data = sheet.getDataRange().getValues();
+    const arsip = [];
+    
+    for (let i = 1; i < data.length; i++) {
+      if (data[i][1] && String(data[i][2]).trim().toLowerCase() !== 'privasi') {
+        arsip.push({
+          id: data[i][0],
+          nama: data[i][1],
+          kategori: data[i][2],
+          jenis: data[i][3],
+          fileUrl: data[i][4],
+          tanggal: formatDateForClient(data[i][5]),
+          dibuat: data[i][6],
+          sharedWith: data[i][7] || ''
+        });
+      }
+    }
+    return { success: true, data: arsip };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
+}
+
+/**
+ * Mengambil daftar arsip publik yang relevan untuk pengguna yang sedang login.
+ * Hasilnya hanya berisi arsip yang dibuat oleh pengguna itu sendiri atau oleh admin.
+ */
+function getPublicArsipForUser() {
+  try {
+    const currentUser = getSession(); // Mendapatkan info user yang login
+    if (!currentUser) {
+      return { success: false, message: 'Sesi tidak valid. Silakan login kembali.' };
+    }
+
+    const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+    
+    // Mengambil daftar username admin untuk dijadikan acuan filter
+    const usersSheet = ss.getSheetByName(CONFIG.USERS_SHEET);
+    const usersData = usersSheet.getDataRange().getValues();
+    const adminUsernames = new Set(); // Menggunakan Set agar pencarian lebih cepat
+    for (let i = 1; i < usersData.length; i++) {
+      const userRole = usersData[i][2];
+      const username = usersData[i][0];
+      if (userRole === 'Admin') {
+        adminUsernames.add(username);
+      }
+    }
+
+    // Memfilter data arsip berdasarkan kriteria baru
+    const arsipSheet = ss.getSheetByName(CONFIG.ARSIP_SHEET);
+    const arsipData = arsipSheet.getDataRange().getValues();
+    const filteredArsip = [];
+    
+    for (let i = 1; i < arsipData.length; i++) {
+      const row = arsipData[i];
+      const arsipName = row[1];
+      const kategori = String(row[2]).trim().toLowerCase();
+      const createdBy = row[6]; // Kolom 'Dibuat Oleh'
+
+      // Kondisi: Arsip harus punya nama, bukan privasi, DAN dibuat oleh user sendiri ATAU oleh Admin.
+      if (arsipName && kategori !== 'privasi') {
+        if (createdBy === currentUser.username || adminUsernames.has(createdBy)) {
+          filteredArsip.push({
+            id: row[0],
+            nama: row[1],
+            kategori: row[2],
+            jenis: row[3],
+            fileUrl: row[4],
+            tanggal: formatDateForClient(row[5]),
+            dibuat: row[6],
+            sharedWith: row[7] || ''
+          });
+        }
+      }
+    }
+    
+    return { success: true, data: filteredArsip };
+  } catch (error) {
+    return { success: false, message: 'Gagal memuat arsip publik: ' + error.toString() };
+  }
+}
+
+function getMyArsip() {
+  try {
+    const user = getSession();
+    if (!user) {
+      return { success: false, message: 'Session expired' };
+    }
+    const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.ARSIP_SHEET);
+    const data = sheet.getDataRange().getValues();
+    const myArsip = [];
+    for (let i = 1; i < data.length; i++) {
+      if (data[i][6] === user.username && data[i][1]) {
+        myArsip.push({
+          id: data[i][0],
+          nama: data[i][1],
+          kategori: data[i][2],
+          jenis: data[i][3],
+          fileUrl: data[i][4],
+          tanggal: formatDateForClient(data[i][5]),
+          dibuat: data[i][6],
+          sharedWith: data[i][7] || ''
+        });
+      }
+    }
+    return { success: true, data: myArsip };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
+}
+
+function getSharedWithMeArsip() {
+  try {
+    const user = getSession();
+    if (!user) {
+      return { success: false, message: 'Session expired' };
+    }
+    const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.ARSIP_SHEET);
+    const data = sheet.getDataRange().getValues();
+    const sharedArsip = [];
+    const currentUsername = user.username;
+    for (let i = 1; i < data.length; i++) {
+      const sharedWithUsers = String(data[i][7] || '').split(',').map(u => u.trim());
+      if (data[i][1] && sharedWithUsers.includes(currentUsername)) {
+        sharedArsip.push({
+          id: data[i][0],
+          nama: data[i][1],
+          kategori: data[i][2],
+          jenis: data[i][3],
+          fileUrl: data[i][4],
+          tanggal: formatDateForClient(data[i][5]),
+          dibuat: data[i][6],
+          sharedWith: data[i][7] || ''
+        });
+      }
+    }
+    return { success: true, data: sharedArsip };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
+}
+
+function addArsip(arsipData) {
+  try {
+    const user = getSession();
+    if (!user) {
+      return { success: false, message: 'Session expired' };
+    }
+    
+    const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.ARSIP_SHEET);
+    const newId = Utilities.getUuid();
+    const newRow = [
+      newId,
+      arsipData.nama,
+      arsipData.kategori,
+      arsipData.jenis,
+      arsipData.fileUrl,
+      new Date(),
+      user.username,
+      arsipData.sharedWith 
+    ];
+    sheet.appendRow(newRow);
+    
+    logActivity(user.username, 'add', newId, arsipData.nama);
+    return { success: true, message: 'Arsip berhasil ditambahkan' };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
+}
+
+function updateArsip(id, arsipData) {
+  try {
+    const user = getSession();
+    if (!user) {
+      return {
+        success: false,
+        message: 'Sesi tidak valid.'
+      };
+    }
+
+    const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.ARSIP_SHEET);
+    const data = sheet.getDataRange().getValues();
+    let rowToUpdate = -1;
+    let arsipOwner = '';
+    let oldFileUrl = ''; // Variabel untuk menyimpan URL file lama
+
+    for (let i = 1; i < data.length; i++) {
+      if (data[i][0] === id) {
+        rowToUpdate = i + 1;
+        arsipOwner = data[i][6]; // Ambil username pemilik arsip
+        oldFileUrl = data[i][4]; // Ambil URL file lama dari kolom E
+        break;
+      }
+    }
+
+    // IZIN: Perbolehkan jika pengguna adalah Admin ATAU pemilik arsip
+    if (user.role !== 'Admin' && user.username !== arsipOwner) {
+      return {
+        success: false,
+        message: 'Akses ditolak. Anda bukan pemilik arsip ini.'
+      };
+    }
+
+    if (rowToUpdate !== -1) {
+
+      // === AWAL PERBAIKAN: Hapus file lama jika file baru diupload ===
+      // Cek jika ada fileUrl baru yang dikirim, berbeda dari yang lama, dan URL lama memang ada
+      if (arsipData.fileUrl && arsipData.fileUrl !== oldFileUrl && oldFileUrl) {
+        try {
+          // Ekstrak ID file dari URL lama.
+          const fileIdMatch = oldFileUrl.match(/\/d\/(.*?)\//);
+          if (fileIdMatch && fileIdMatch[1]) {
+            const fileId = fileIdMatch[1];
+            DriveApp.getFileById(fileId).setTrashed(true); // Pindahkan file lama ke sampah
+          }
+        } catch (e) {
+          // Jika gagal menghapus file lama, proses update tetap lanjut.
+          // Kesalahan ini dicatat di log server untuk debugging.
+          console.error("Gagal menghapus file lama dari Drive untuk arsip ID " + id + ". Pesan Error: " + e.toString());
+        }
+      }
+      // === AKHIR PERBAIKAN ===
+
+      // Memperbarui data di spreadsheet dengan lebih efisien
+      sheet.getRange(rowToUpdate, 2).setValue(arsipData.nama); // Kolom B: Nama
+      sheet.getRange(rowToUpdate, 3).setValue(arsipData.kategori); // Kolom C: Kategori
+      sheet.getRange(rowToUpdate, 4).setValue(arsipData.jenis); // Kolom D: Jenis
+      // PENTING: Memperbarui URL file baru jika ada, jika tidak, URL lama tetap ada.
+      if (arsipData.fileUrl) {
+        sheet.getRange(rowToUpdate, 5).setValue(arsipData.fileUrl); // Kolom E: File URL 
+      }
+      sheet.getRange(rowToUpdate, 8).setValue(arsipData.sharedWith || ''); // Kolom H: Bagikan Kepada
+
+      logActivity(user.username, 'update', id, arsipData.nama);
+      return {
+        success: true,
+        message: 'Arsip berhasil diperbarui'
+      };
+    } else {
+      return {
+        success: false,
+        message: 'Arsip tidak ditemukan.'
+      };
+    }
+  } catch (error) {
+    return {
+      success: false,
+      message: 'Gagal memperbarui: ' + error.toString()
+    };
+  }
+}
+
+function deleteArsip(id) {
+  try {
+    const user = getSession();
+    if (!user) {
+      return { success: false, message: 'Sesi tidak valid.' };
+    }
+    
+    const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.ARSIP_SHEET);
+    const data = sheet.getDataRange().getValues();
+    let rowToDelete = -1;
+    let arsipNameToLog = '';
+    let arsipOwner = '';
+    let fileUrlToDelete = ''; // Variabel untuk menyimpan URL file
+
+    for (let i = 1; i < data.length; i++) {
+      if (data[i][0] === id) {
+        rowToDelete = i + 1;
+        arsipNameToLog = data[i][1];
+        fileUrlToDelete = data[i][4]; // Ambil URL file dari kolom E
+        arsipOwner = data[i][6];
+        break;
+      }
+    }
+
+    // IZIN: Perbolehkan jika pengguna adalah Admin ATAU pemilik arsip
+    if (user.role !== 'Admin' && user.username !== arsipOwner) {
+      return { success: false, message: 'Akses ditolak. Anda bukan pemilik arsip ini.' };
+    }
+    
+    if (rowToDelete !== -1) {
+      // === AWAL PERUBAHAN ===
+      // Hapus file dari Google Drive jika URL ada
+      if (fileUrlToDelete) {
+        try {
+          // Ekstrak ID file dari URL. Contoh: https://drive.google.com/file/d/FILE_ID/view
+          const fileIdMatch = fileUrlToDelete.match(/\/d\/(.*?)\//);
+          if (fileIdMatch && fileIdMatch[1]) {
+            const fileId = fileIdMatch[1];
+            DriveApp.getFileById(fileId).setTrashed(true); // Pindahkan file ke sampah
+          }
+        } catch (e) {
+          // Jika gagal menghapus file (misal: sudah terhapus, URL salah), proses tetap lanjut
+          // Kesalahan dicatat di log server untuk debugging.
+          console.error("Gagal menghapus file dari Drive untuk arsip ID " + id + ". Pesan Error: " + e.toString());
+        }
+      }
+      // === AKHIR PERUBAHAN ===
+
+      sheet.deleteRow(rowToDelete);
+      logActivity(user.username, 'delete', id, arsipNameToLog);
+      return { success: true, message: 'Arsip berhasil dihapus dari sheet dan Drive.' };
+    } else {
+      return { success: false, message: 'Arsip tidak ditemukan.' };
+    }
+  } catch (error) {
+    return { success: false, message: 'Gagal menghapus: ' + error.toString() };
+  }
+}
+
+
+// ==================== FILE UPLOAD ====================
+function uploadFile(fileData) {
+  try {
+    const user = getSession();
+    if (!user) {
+      return { success: false, message: 'Sesi tidak valid. Silakan login kembali.' };
+    }
+
+    const { base64, originalName, mimeType, arsipNama, kategori } = fileData;
+    if (!arsipNama || !kategori) {
+        return { success: false, message: 'Nama arsip dan kategori harus diisi sebelum mengupload file.' };
+    }
+
+    const rootFolders = DriveApp.getFoldersByName(CONFIG.DRIVE_BASE_FOLDER_NAME);
+    const rootFolder = rootFolders.hasNext() ? rootFolders.next() : DriveApp.createFolder(CONFIG.DRIVE_BASE_FOLDER_NAME);
+    const currentYear = new Date().getFullYear();
+    const yearFolderName = `TAHUN ${currentYear}`;
+    const yearFolder = getOrCreateFolder_(rootFolder, yearFolderName);
+    const userFolderName = user.username;
+    const userFolder = getOrCreateFolder_(yearFolder, userFolderName);
+    const categoryFolder = getOrCreateFolder_(userFolder, kategori);
+    const fileExtension = originalName.includes('.') ? '.' + originalName.split('.').pop() : '';
+    const newFileName = `${arsipNama}${fileExtension}`;
+    const blob = Utilities.newBlob(Utilities.base64Decode(base64), mimeType, newFileName);
+    
+    const oldFiles = categoryFolder.getFilesByName(newFileName);
+    while (oldFiles.hasNext()) {
+        oldFiles.next().setTrashed(true);
+    }
+
+    const file = categoryFolder.createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+    return { success: true, fileUrl: file.getUrl(), fileId: file.getId() };
+  } catch (error) {
+    return { success: false, message: 'Error saat upload: ' + error.toString() };
+  }
+}
+
+// ==================== USER MANAGEMENT ====================
+function getSharableUsers() {
+  try {
+    const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.USERS_SHEET);
+    const data = sheet.getDataRange().getValues();
+    const users = [];
+    for (let i = 1; i < data.length; i++) {
+      if (data[i][0]) { // Pastikan username tidak kosong
+        users.push({ username: data[i][0] });
+      }
+    }
+    return { success: true, data: users };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
+}
+
+function getAllUsers() {
+  try {
+    const user = getSession();
+    if (!user || user.role !== 'Admin') {
+      return { success: false, message: 'Tidak memiliki akses' };
+    }
+    
+    const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.USERS_SHEET);
+    const data = sheet.getDataRange().getValues();
+    const users = [];
+    for (let i = 1; i < data.length; i++) {
+      if (data[i][0]) {
+        users.push({
+          id: i,
+          username: data[i][0],
+          password: data[i][1],
+          role: data[i][2],
+          status: data[i][3]
+        });
+      }
+    }
+    return { success: true, data: users };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
+}
+
+function addUser(userData) {
+  try {
+    const user = getSession();
+    if (!user || user.role !== 'Admin') {
+      return { success: false, message: 'Tidak memiliki akses' };
+    }
+    
+    const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.USERS_SHEET);
+    const newRow = [userData.username, userData.password, userData.role, 'Aktif'];
+    sheet.appendRow(newRow);
+    return { success: true, message: 'User berhasil ditambahkan' };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
+}
+
+function updateUser(id, userData) {
+  try {
+    const user = getSession();
+    if (!user || user.role !== 'Admin') {
+      return { success: false, message: 'Tidak memiliki akses' };
+    }
+    
+    const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.USERS_SHEET);
+    const existingUserRange = sheet.getRange(id + 1, 1, 1, 4);
+    const existingUser = existingUserRange.getValues()[0];
+    const newPassword = userData.password ? userData.password : existingUser[1];
+    
+    const newValues = [
+      userData.username,
+      newPassword,
+      userData.role,
+      userData.status
+    ];
+    existingUserRange.setValues([newValues]);
+    return { success: true, message: 'Data user berhasil diupdate' };
+  } catch (error) {
+    return { success: false, message: 'Error: ' + error.toString() };
+  }
+}
+
+function deleteUser(id) {
+  try {
+    const user = getSession();
+    if (!user || user.role !== 'Admin') {
+      return { success: false, message: 'Tidak memiliki akses' };
+    }
+    
+    const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.USERS_SHEET);
+    sheet.deleteRow(id + 1);
+    return { success: true, message: 'User berhasil dihapus' };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
+}
+
+
+// ==================== DASHBOARD STATS ====================
+/**
+ * Menghitung dan mengembalikan semua statistik yang dibutuhkan untuk dasbor pengguna.
+ */
+function getUserDashboardStats() {
+  try {
+    const user = getSession();
+    if (!user) {
+      return { success: false, message: 'Sesi tidak valid.' };
+    }
+
+    const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.ARSIP_SHEET);
+    const data = sheet.getDataRange().getValues();
+    
+    const stats = {
+      myArsip: 0, sharedArsip: 0, totalPublik: 0,
+      myArsipToday: 0, myArsipThisWeek: 0, myArsipThisMonth: 0, myArsipThisYear: 0,
+    };
+
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const weekStart = new Date(now.setDate(now.getDate() - now.getDay()));
+    weekStart.setHours(0, 0, 0, 0);
+    const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    const yearStart = new Date(new Date().getFullYear(), 0, 1);
+
+    for (let i = 1; i < data.length; i++) {
+      const row = data[i];
+      const kategori = String(row[2]).trim().toLowerCase();
+      const createdBy = row[6];
+      const sharedWith = String(row[7] || '').split(',').map(u => u.trim());
+      const arsipDate = new Date(row[5]);
+
+      if (kategori !== 'privasi') stats.totalPublik++;
+      if (sharedWith.includes(user.username)) stats.sharedArsip++;
+      
+      if (createdBy === user.username) {
+        stats.myArsip++;
+        if (arsipDate >= todayStart) stats.myArsipToday++;
+        if (arsipDate >= weekStart) stats.myArsipThisWeek++;
+        if (arsipDate >= monthStart) stats.myArsipThisMonth++;
+        if (arsipDate >= yearStart) stats.myArsipThisYear++;
+      }
+    }
+
+    return { success: true, data: stats };
+  } catch (error) {
+    return { success: false, message: 'Gagal memuat statistik: ' + error.toString() };
+  }
+}
+
+
+// ==================== HELPER FUNCTION ====================
+function formatDateForClient(date) {
+  if (date instanceof Date) {
+    return date.toISOString();
+  }
+  return date;
+}
+
+function getPublicAndUserArsip() {
+  try {
+    const user = getSession();
+    if (!user) {
+      return { success: false, message: 'Sesi tidak valid' };
+    }
+    const currentUser = user.username;
+
+    const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+    const arsipSheet = ss.getSheetByName(CONFIG.ARSIP_SHEET);
+    const usersSheet = ss.getSheetByName(CONFIG.USERS_SHEET);
+
+    const arsipData = arsipSheet.getDataRange().getValues();
+    const usersData = usersSheet.getDataRange().getValues();
+
+    // Membuat daftar semua username dengan role 'Admin'
+    const admins = new Set();
+    for (let i = 1; i < usersData.length; i++) {
+      const username = usersData[i][0];
+      const role = usersData[i][2];
+      if (role === 'Admin') {
+        admins.add(username);
+      }
+    }
+
+    const resultArsip = [];
+    // Loop dimulai dari 1 untuk melewati baris header
+    for (let i = 1; i < arsipData.length; i++) {
+      const row = arsipData[i];
+      const nama = row[1];
+      const kategori = String(row[2] || '').trim().toLowerCase();
+      const dibuatOleh = row[6];
+
+      // Lewati baris jika tidak ada nama arsip
+      if (!nama) continue;
+
+      // Kondisi 1: Arsip dibuat oleh pengguna saat ini (currentUser)
+      const isMilikSendiri = (dibuatOleh === currentUser);
+
+      // Kondisi 2: Arsip dibuat oleh Admin DAN kategorinya bukan 'privasi'
+      const isAdminPublic = (admins.has(dibuatOleh) && kategori !== 'privasi');
+
+      // Jika salah satu kondisi terpenuhi, tambahkan ke hasil
+      if (isMilikSendiri || isAdminPublic) {
+        resultArsip.push({
+          id: row[0],
+          nama: row[1],
+          kategori: row[2], // Kembalikan nama kategori asli
+          jenis: row[3],
+          fileUrl: row[4],
+          tanggal: formatDateForClient(row[5]),
+          dibuat: dibuatOleh,
+          sharedWith: row[7] || ''
+        });
+      }
+    }
+
+    return { success: true, data: resultArsip };
+
+  } catch (error) {
+    return { success: false, message: 'Error: ' + error.toString() };
+  }
+}
+
+// ==================== USER MANAGEMENT ====================
+/**
+ * FUNGSI BARU UNTUK MENGUBAH PASSWORD PENGGUNA SENDIRI
+ */
+function updateMyPassword(oldPassword, newPassword) {
+  try {
+    const user = getSession();
+    if (!user) {
+      return { success: false, message: 'Sesi tidak valid. Silakan login kembali.' };
+    }
+
+    const sheet = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.USERS_SHEET);
+    const data = sheet.getDataRange().getValues();
+    
+    let userRowIndex = -1;
+    for (let i = 1; i < data.length; i++) {
+      if (data[i][0] === user.username) {
+        userRowIndex = i + 1;
+        // Verifikasi password lama
+        if (data[i][1] !== oldPassword) {
+          return { success: false, message: 'Kata sandi lama yang Anda masukkan salah.' };
+        }
+        break;
+      }
+    }
+
+    if (userRowIndex !== -1) {
+      // Update password baru di kolom B (indeks 2)
+      sheet.getRange(userRowIndex, 2).setValue(newPassword);
+      return { success: true, message: 'Kata sandi Anda telah berhasil diperbarui.' };
+    } else {
+      return { success: false, message: 'Pengguna tidak ditemukan.' };
+    }
+
+  } catch (error) {
+    return { success: false, message: 'Terjadi kesalahan: ' + error.toString() };
+  }
+}

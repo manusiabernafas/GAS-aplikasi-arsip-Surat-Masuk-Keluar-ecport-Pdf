@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Dashboard - Arsip Digital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #2563eb;
+            --secondary: #8b5cf6;
+            --accent: #ec4899;
+            --card-bg: #ffffff;
+            --border-color: #e2e8f0;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+        }
+
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+        }
+
+        .sidebar {
+            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            border-right: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-logo {
+            background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);
+            padding: 1.5rem;
+        }
+
+        .sidebar-nav-item {
+            position: relative;
+            transition: all 0.3s ease;
+            margin: 0.5rem 0;
+            border-radius: 0.75rem;
+        }
+
+        .sidebar-nav-item::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(to bottom, var(--primary), var(--secondary));
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-nav-item:hover::before,
+        .sidebar-nav-item.active::before {
+            transform: translateX(0);
+        }
+
+        .sidebar-nav-item:hover {
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .sidebar-nav-item.active {
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-header {
+            background: linear-gradient(90deg, #f8fafc 0%, #e2e8f0 100%);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card-pattern {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-pattern::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: radial-gradient(circle, #e2e8f0 1px, transparent 1px);
+            background-size: 20px 20px;
+            opacity: 0.3;
+            z-index: 0;
+        }
+
+        .card-pattern>* {
+            position: relative;
+            z-index: 1;
+        }
+
+        .stats-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stats-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+        }
+
+        .stats-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+        }
+
+        .stats-icon {
+            width: 3.5rem;
+            height: 3.5rem;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: white;
+        }
+
+        .stats-icon-blue {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        }
+
+        .stats-icon-purple {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+        }
+
+        .stats-icon-green {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+
+        .footer {
+            background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);
+            box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .table-container {
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .table thead th {
+            background: #f8fafc;
+            border-bottom: 2px solid var(--border-color);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            padding: 1rem;
+        }
+
+        .table tbody tr:hover {
+            background-color: #f8fafc;
+        }
+
+        .table tbody td {
+            padding: 1rem;
+            color: var(--text-secondary);
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(to bottom, var(--primary), var(--secondary));
+            border-radius: 4px;
+        }
+
+        .loader {
+            border: 3px solid rgba(59, 130, 246, 0.1);
+            border-radius: 50%;
+            border-top: 3px solid var(--primary);
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .modal {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+        }
+
+        .input {
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+        }
+
+        .input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .select {
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+        }
+
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .upload-area {
+            border: 2px dashed var(--border-color);
+            border-radius: 1rem;
+            padding: 2rem;
+            text-align: center;
+            background: #f8fafc;
+        }
+
+        .gradient-text {
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+        }
+
+        .timeline::before {
+            content: "";
+            position: absolute;
+            left: 0.5rem;
+            top: 0;
+            height: 100%;
+            width: 2px;
+            background: var(--border-color);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        .timeline-item::before {
+            content: "";
+            position: absolute;
+            left: -1.5rem;
+            top: 0.5rem;
+            width: 1rem;
+            height: 1rem;
+            border-radius: 50%;
+            background: var(--primary);
+        }
+
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+                position: fixed;
+                z-index: 50;
+                height: 100vh;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 min-h-screen">
+    <div x-data="userApp()" x-init="init()">
+        <div :class="sidebarOpen ? 'sidebar open' : 'sidebar'" class="fixed inset-y-0 left-0 z-50 w-64 transition-transform duration-300 lg:translate-x-0 flex flex-col">
+            <div class="sidebar-logo flex items-center space-x-4 flex-shrink-0">
+                <div class="bg-white p-3 rounded-xl shadow-lg">
+                    <i class="fas fa-archive text-blue-600 text-xl"></i>
+                </div>
+                <h1 class="text-xl font-bold text-white tracking-wider">Arsip Digital</h1>
+            </div>
+            <nav class="mt-8 px-4 space-y-2 flex-grow">
+                <a @click.prevent="activeTab = 'dashboard'; sidebarOpen = false;" href="#" :class="activeTab === 'dashboard' ? 'sidebar-nav-item active' : 'sidebar-nav-item'" class="group w-full flex items-center space-x-3 px-4 py-3 text-gray-700">
+                    <i class="fas fa-chart-pie text-lg w-6 text-center"></i><span class="font-medium">Dashboard</span>
+                </a>
+                <a @click.prevent="activeTab = 'arsip'; sidebarOpen = false;" href="#" :class="activeTab === 'arsip' ? 'sidebar-nav-item active' : 'sidebar-nav-item'" class="group w-full flex items-center space-x-3 px-4 py-3 text-gray-700">
+                    <i class="fas fa-folder text-lg w-6 text-center"></i><span class="font-medium">Kelola Arsip</span>
+                </a>
+                <a @click.prevent="activeTab = 'arsipSaya'; sidebarOpen = false;" href="#" :class="activeTab === 'arsipSaya' ? 'sidebar-nav-item active' : 'sidebar-nav-item'" class="group w-full flex items-center space-x-3 px-4 py-3 text-gray-700">
+                    <i class="fas fa-user-lock text-lg w-6 text-center"></i><span class="font-medium">Arsip Saya</span>
+                </a>
+                <a @click.prevent="activeTab = 'sharedWithMe'; sidebarOpen = false;" href="#" :class="activeTab === 'sharedWithMe' ? 'sidebar-nav-item active' : 'sidebar-nav-item'" class="group w-full flex items-center space-x-3 px-4 py-3 text-gray-700">
+                    <i class="fas fa-share-alt text-lg w-6 text-center"></i><span class="font-medium">Dibagikan ke Saya</span>
+                </a>
+                <a @click.prevent="activeTab = 'settings'; sidebarOpen = false;" href="#" :class="activeTab === 'settings' ? 'sidebar-nav-item active' : 'sidebar-nav-item'" class="group w-full flex items-center space-x-3 px-4 py-3 text-gray-700">
+                    <i class="fas fa-cog text-lg w-6 text-center"></i><span class="font-medium">Pengaturan</span>
+                </a>
+            </nav>
+            <div class="p-4 mt-auto">
+                <div class="border-t pt-4 flex items-center space-x-3">
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center ring-2 ring-white">
+                        <i class="fas fa-user text-white"></i>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-gray-900 truncate"><?= user.username ?></p>
+                        <p class="text-xs text-gray-600"><?= user.role ?></p>
+                    </div>
+                    <a @click.prevent="handleLogout()" href="#" class="ml-auto text-gray-500 hover:text-red-500" title="Logout">
+                        <i class="fas fa-sign-out-alt text-lg"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div x-show="sidebarOpen" @click="sidebarOpen = false" class="fixed inset-0 bg-black/50 z-40 lg:hidden"></div>
+
+        <div class="lg:pl-64 flex flex-col min-h-screen">
+            <header class="navbar sticky top-0 z-40">
+                <div class="flex items-center justify-between h-20 px-6">
+                    <div class="flex items-center space-x-4">
+                        <button @click="sidebarOpen = true" class="lg:hidden text-blue-600">
+                            <i class="fas fa-bars text-xl"></i>
+                        </button>
+                        <div>
+                            <h2 class="text-2xl font-bold">Selamat Datang, <span class="gradient-text"><?= user.username ?></span>!</h2>
+                            <p class="text-sm text-gray-600 capitalize" x-text="getPageDescription()"></p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="flex-grow pb-24">
+                <div x-show="alert.show" class="mx-6 mt-6">
+                    <div :class="alert.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'" class="border rounded-lg p-4 flex items-center">
+                        <i :class="alert.type === 'success' ? 'fas fa-check-circle' : 'fas fa-exclamation-circle'" class="mr-3"></i>
+                        <span x-text="alert.message"></span>
+                        <button @click="hideAlert()" class="ml-auto">
+                            <i class="fas fa-times opacity-50"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <main x-show="activeTab === 'dashboard'" class="p-6">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="stats-card">
+                            <div class="stats-icon stats-icon-blue"><i class="fas fa-folder"></i></div>
+                            <div>
+                                <p class="text-3xl font-bold" x-text="stats.totalArsip"></p>
+                                <p class="text-sm text-gray-600 font-medium mt-1">Total Arsip Publik</p>
+                            </div>
+                        </div>
+                        <div class="stats-card">
+                            <div class="stats-icon stats-icon-purple"><i class="fas fa-user-lock"></i></div>
+                            <div>
+                                <p class="text-3xl font-bold" x-text="stats.myArsip"></p>
+                                <p class="text-sm text-gray-600 font-medium mt-1">Arsip Saya</p>
+                            </div>
+                        </div>
+                        <div class="stats-card">
+                            <div class="stats-icon stats-icon-green"><i class="fas fa-share-alt"></i></div>
+                            <div>
+                                <p class="text-3xl font-bold" x-text="stats.sharedArsip"></p>
+                                <p class="text-sm text-gray-600 font-medium mt-1">Dibagikan ke Saya</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card card-pattern">
+                        <div class="card-header p-4">
+                            <h3 class="text-lg font-bold flex items-center"><i class="fas fa-history mr-3 text-blue-600"></i>Aktivitas Terbaru Anda</h3>
+                        </div>
+                        <div class="p-6">
+                            <template x-if="paginatedActivities.length === 0">
+                                <div class="text-center py-10"><i class="fas fa-wind text-4xl text-gray-300"></i>
+                                    <p class="mt-4 font-semibold">Anda Belum Memiliki Aktivitas</p>
+                                </div>
+                            </template>
+                            <div class="timeline">
+                                <template x-for="activity in paginatedActivities" :key="activity.timestamp + activity.arsipId">
+                                    <div class="timeline-item">
+                                        <div class="flex items-start gap-4">
+                                            <div class="w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center" :class="getActivityDetails(activity.action).color">
+                                                <i class="fas" :class="getActivityDetails(activity.action).icon"></i>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-semibold" x-text="activity.arsipNama"></h4>
+                                                <p class="text-sm text-gray-600">
+                                                    <span x-text="getActivityDetails(activity.action).text"></span>
+                                                    <strong class="text-blue-600">Anda</strong>
+                                                </p>
+                                                <time class="text-xs text-gray-500" x-text="formatRelativeTime(activity.timestamp)"></time>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                            <div x-show="filteredActivities.length > 0" class="flex justify-between items-center mt-6 pt-6 border-t">
+                                <p class="text-sm" x-text="activityShowingInfo"></p>
+                                <div class="inline-flex items-center">
+                                    <button @click="prevActivityPage()" :disabled="activityCurrentPage === 1" class="px-3 py-2 bg-white border rounded-l-lg disabled:opacity-50"><i class="fas fa-chevron-left"></i></button>
+                                    <div class="px-4 py-2 border-y bg-white">
+                                        <span x-text="activityCurrentPage"></span> / <span x-text="totalActivityPages"></span>
+                                    </div>
+                                    <button @click="nextActivityPage()" :disabled="activityCurrentPage === totalActivityPages" class="px-3 py-2 bg-white border rounded-r-lg disabled:opacity-50"><i class="fas fa-chevron-right"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+
+                <main x-show="['arsip', 'arsipSaya', 'sharedWithMe'].includes(activeTab)" class="p-6">
+                    <div class="card">
+                        <div class="p-6 flex flex-col md:flex-row justify-between gap-4">
+                            <div>
+                                <h3 class="text-2xl font-bold mb-1"><i class="mr-3 text-blue-600" :class="getPageIcon()"></i><span x-text="getPageTitle()"></span></h3>
+                                <p class="text-gray-600">Total <span x-text="filteredArsip.length" class="font-semibold text-blue-600"></span> arsip ditemukan.</p>
+                            </div>
+                            <div class="flex flex-col sm:flex-row gap-2 items-center">
+                                <button @click="showAddArsipModal = true" class="btn-primary text-white px-5 py-2.5 rounded-xl font-medium w-full sm:w-auto">
+                                    <i class="fas fa-plus mr-2"></i>Tambah Arsip
+                                </button>
+                                <div class="flex items-center bg-white p-1 rounded-xl shadow-sm border">
+                                    <button @click="archiveView = 'grid'" :class="archiveView === 'grid' ? 'bg-blue-500 text-white shadow' : 'text-gray-600'" class="px-3 py-1 rounded-lg"><i class="fas fa-th-large"></i></button>
+                                    <button @click="archiveView = 'list'" :class="archiveView === 'list' ? 'bg-blue-500 text-white shadow' : 'text-gray-600'" class="px-3 py-1 rounded-lg"><i class="fas fa-list"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-6 flex flex-col lg:flex-row gap-4 border-y items-end">
+                            <div class="relative w-full lg:w-1/3">
+                                <label class="text-xs font-medium text-gray-600">Pencarian</label>
+                                <input x-model="searchQuery" type="text" placeholder="Cari arsip..." class="input pl-10 w-full">
+                                <i class="fas fa-search absolute left-3 bottom-2.5 text-gray-400"></i>
+                            </div>
+                            <div class="flex flex-col sm:flex-row w-full lg:w-auto gap-4">
+                                <div class="relative flex-grow">
+                                    <label class="text-xs font-medium text-gray-600">Kategori</label>
+                                    <select x-model="kategoriFilter" class="select w-full">
+                                        <option value="all">Semua</option>
+                                        <option>Surat</option>
+                                        <option>Surat Keputusan</option>
+                                        <option>Surat Undangan</option>
+                                        <option>Surat Tugas</option>
+                                        <option>Surat Pernyataan</option>
+                                        <option>Surat Keterangan</option>
+                                        <option>Arsip</option>
+                                    </select>
+                                </div>
+                                <div class="relative flex-grow">
+                                    <label class="text-xs font-medium text-gray-600">Jenis File</label>
+                                    <select x-model="jenisFilter" class="select w-full">
+                                        <option value="all">Semua</option>
+                                        <option>PDF</option>
+                                        <option>DOCX</option>
+                                        <option>XLSX</option>
+                                        <option>JPG</option>
+                                        <option>PNG</option>
+                                        <option>TXT</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="flex w-full lg:w-auto gap-4">
+                                <div>
+                                    <label class="text-xs font-medium text-gray-600">Dari</label>
+                                    <input x-model="startDateFilter" type="date" class="input w-full">
+                                </div>
+                                <div>
+                                    <label class="text-xs font-medium text-gray-600">Sampai</label>
+                                    <input x-model="endDateFilter" type="date" class="input w-full">
+                                </div>
+                            </div>
+                            <button @click="resetFilters()" class="w-full lg:w-auto px-4 py-2 btn-secondary rounded-xl">
+                                <i class="fas fa-undo mr-2"></i>Reset
+                            </button>
+                        </div>
+                        <div class="p-6">
+                            <div x-show="loading" class="text-center py-12">
+                                <div class="loader mx-auto"></div>
+                                <p class="mt-4">Memuat data...</p>
+                            </div>
+                            <div x-show="!loading && filteredArsip.length === 0" class="text-center py-12">
+                                <i class="fas fa-folder-open text-6xl text-gray-300"></i>
+                                <p class="mt-4 font-semibold">Arsip Tidak Ditemukan</p>
+                            </div>
+                            <div x-show="!loading && filteredArsip.length > 0">
+                                <div x-show="archiveView === 'grid'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                                    <template x-for="arsip in paginatedArsip" :key="arsip.id">
+                                        <div class="card group">
+                                            <div class="h-2" :class="getCategoryClass(arsip.kategori).bg"></div>
+                                            <div class="p-4 flex justify-between items-start">
+                                                <h4 class="font-bold pr-2" x-text="arsip.nama"></h4>
+                                                <div x-show="arsip.dibuat === '<?= user.username ?>'" class="flex space-x-1 opacity-0 group-hover:opacity-100">
+                                                    <button @click="editArsip(arsip)" class="bg-amber-100 text-amber-700 w-8 h-8 rounded-md"><i class="fas fa-edit text-sm"></i></button>
+                                                    <button @click="deleteArsipConfirm(arsip)" class="bg-red-100 text-red-700 w-8 h-8 rounded-md"><i class="fas fa-trash text-sm"></i></button>
+                                                </div>
+                                            </div>
+                                            <div class="p-5 flex-grow text-center">
+                                                <div class="w-20 h-20 mb-4 mx-auto rounded-full bg-gray-100 flex items-center justify-center">
+                                                    <i :class="getFileIcon(arsip.jenis)" class="text-4xl gradient-text"></i>
+                                                </div>
+                                                <div class="flex justify-center gap-2 mb-3">
+                                                    <span class="badge" :class="getCategoryClass(arsip.kategori).badge" x-text="arsip.kategori"></span>
+                                                    <span class="badge bg-blue-100 text-blue-800" x-text="arsip.jenis"></span>
+                                                </div>
+                                                <div class="text-xs text-gray-500">Oleh <strong x-text="arsip.dibuat"></strong> • <span x-text="formatDate(arsip.tanggal)"></span></div>
+                                            </div>
+                                            <div class="p-4 bg-gray-50 border-t">
+                                                <a :href="arsip.fileUrl" target="_blank" class="w-full text-center block font-semibold text-white px-4 py-2.5 rounded-lg" :class="getCategoryClass(arsip.kategori).button">Buka Dokumen</a>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                                <div x-show="archiveView === 'list'" class="table-container">
+                                    <div class="overflow-x-auto">
+                                        <table class="table min-w-full">
+                                            <thead>
+                                                <tr>
+                                                    <th class="whitespace-nowrap">Nama Arsip</th>
+                                                    <th class="whitespace-nowrap">Kategori</th>
+                                                    <th class="whitespace-nowrap">Tanggal</th>
+                                                    <th class="whitespace-nowrap">Dibuat Oleh</th>
+                                                    <th class="text-center whitespace-nowrap">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <template x-for="arsip in paginatedArsip" :key="arsip.id">
+                                                    <tr>
+                                                        <td class="whitespace-nowrap">
+                                                            <i :class="getFileIcon(arsip.jenis)" class="text-lg text-blue-600 mr-3"></i>
+                                                            <span class="font-medium text-gray-900" x-text="arsip.nama"></span>
+                                                        </td>
+                                                        <td class="whitespace-nowrap">
+                                                            <span class="badge" :class="getCategoryClass(arsip.kategori).badge" x-text="arsip.kategori"></span>
+                                                        </td>
+                                                        <td class="whitespace-nowrap" x-text="formatDate(arsip.tanggal)"></td>
+                                                        <td class="whitespace-nowrap" x-text="arsip.dibuat"></td>
+                                                        <td class="whitespace-nowrap text-center">
+                                                            <a :href="arsip.fileUrl" target="_blank" class="p-2 rounded-lg" :class="getCategoryClass(arsip.kategori).iconBg"><i class="fas fa-eye"></i></a>
+                                                            <template x-if="arsip.dibuat === '<?= user.username ?>'">
+                                                                <span>
+                                                                    <button @click="editArsip(arsip)" class="p-2 ml-1 rounded-lg bg-amber-100 text-amber-700 hover:bg-amber-200"><i class="fas fa-edit"></i></button>
+                                                                    <button @click="deleteArsipConfirm(arsip)" class="p-2 ml-1 rounded-lg bg-red-100 text-red-700 hover:bg-red-200"><i class="fas fa-trash"></i></button>
+                                                                </span>
+                                                            </template>
+                                                        </td>
+                                                    </tr>
+                                                </template>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div class="flex justify-between items-center mt-6 pt-6 border-t">
+                                    <p class="text-sm" x-text="arsipShowingInfo"></p>
+                                    <div class="inline-flex items-center">
+                                        <button @click="prevArsipPage()" :disabled="arsipCurrentPage === 1" class="px-3 py-2 bg-white border rounded-l-lg disabled:opacity-50"><i class="fas fa-chevron-left"></i></button>
+                                        <div class="px-4 py-2 border-y bg-white">
+                                            <span x-text="arsipCurrentPage"></span> / <span x-text="totalArsipPages"></span>
+                                        </div>
+                                        <button @click="nextArsipPage()" :disabled="arsipCurrentPage === totalArsipPages" class="px-3 py-2 bg-white border rounded-r-lg disabled:opacity-50"><i class="fas fa-chevron-right"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+
+                <main x-show="activeTab === 'settings'" class="p-6">
+                    <div class="card">
+                        <div class="card-header p-4">
+                            <h3 class="text-lg font-bold flex items-center"><i class="fas fa-shield-alt mr-3 text-blue-600"></i>Ubah Kata Sandi</h3>
+                        </div>
+                        <div class="p-6">
+                            <p class="text-gray-600 mb-6 max-w-2xl">Untuk keamanan akun Anda, mohon jangan bagikan kata sandi Anda kepada orang lain. Gunakan kombinasi kata sandi yang kuat dan unik.</p>
+                            <form @submit.prevent="changePassword()" class="space-y-5 max-w-2xl">
+                                <div>
+                                    <label for="oldPassword" class="block text-sm font-semibold mb-2">Kata Sandi Lama</label>
+                                    <div class="relative">
+                                        <input id="oldPassword" :type="passwordVisibility.old ? 'text' : 'password'" x-model="passwordForm.oldPassword" class="input w-full pr-10" required>
+                                        <button type="button" @click="passwordVisibility.old = !passwordVisibility.old" class="absolute inset-y-0 right-0 px-3 flex items-center text-gray-500">
+                                            <i class="fas" :class="passwordVisibility.old ? 'fa-eye-slash' : 'fa-eye'"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label for="newPassword" class="block text-sm font-semibold mb-2">Kata Sandi Baru</label>
+                                    <div class="relative">
+                                        <input id="newPassword" :type="passwordVisibility.new ? 'text' : 'password'" x-model="passwordForm.newPassword" class="input w-full pr-10" required>
+                                        <button type="button" @click="passwordVisibility.new = !passwordVisibility.new" class="absolute inset-y-0 right-0 px-3 flex items-center text-gray-500">
+                                            <i class="fas" :class="passwordVisibility.new ? 'fa-eye-slash' : 'fa-eye'"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label for="confirmPassword" class="block text-sm font-semibold mb-2">Konfirmasi Kata Sandi Baru</label>
+                                    <div class="relative">
+                                        <input id="confirmPassword" :type="passwordVisibility.confirm ? 'text' : 'password'" x-model="passwordForm.confirmPassword" class="input w-full pr-10" required>
+                                        <button type="button" @click="passwordVisibility.confirm = !passwordVisibility.confirm" class="absolute inset-y-0 right-0 px-3 flex items-center text-gray-500">
+                                            <i class="fas" :class="passwordVisibility.confirm ? 'fa-eye-slash' : 'fa-eye'"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="pt-4 border-t flex justify-end">
+                                    <button type="submit" class="btn-primary text-white px-6 py-2.5 rounded-xl font-medium">
+                                        <i class="fas fa-save mr-2"></i>Simpan Perubahan
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </main>
+            </div>
+
+            <footer class="footer fixed bottom-0 right-0 w-full lg:w-[calc(100%-16rem)] px-6 py-5 z-30">
+                <div class="text-center">
+                    <p class="text-sm font-semibold text-white">Hak Cipta &copy; 2025 — Arsip Digital MJ OFFICIAL BKL</p>
+                    <p class="text-xs text-blue-100">Powered by Google Apps Script</p>
+                </div>
+            </footer>
+        </div>
+
+        <div x-show="showAddArsipModal || showEditArsipModal" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div @click.outside="closeArsipModal()" class="modal max-w-2xl w-full max-h-[90vh] overflow-y-auto rounded-2xl">
+                <div class="p-6 border-b">
+                    <h3 class="text-2xl font-bold" x-text="showAddArsipModal ? 'Tambah Arsip Baru' : 'Edit Arsip'"></h3>
+                </div>
+                <form @submit.prevent="submitArsip()" class="p-6 space-y-6">
+                    <div>
+                        <label class="block text-sm font-semibold mb-2">Nama Arsip</label>
+                        <input x-model="arsipForm.nama" type="text" required class="input w-full">
+                    </div>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">Kategori</label>
+                            <select x-model="arsipForm.kategori" required class="select w-full">
+                                <option value="">Pilih...</option>
+                                <option>Privasi</option>
+                                <option>Surat</option>
+                                <option>Surat Keputusan</option>
+                                <option>Surat Undangan</option>
+                                <option>Surat Tugas</option>
+                                <option>Surat Pernyataan</option>
+                                <option>Surat Keterangan</option>
+                                <option>Arsip</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">Jenis File</label>
+                            <select x-model="arsipForm.jenis" required class="select w-full">
+                                <option value="">Pilih...</option>
+                                <option>PDF</option>
+                                <option>DOCX</option>
+                                <option>XLSX</option>
+                                <option>JPG</option>
+                                <option>PNG</option>
+                                <option>TXT</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-2">Bagikan Kepada (Opsional)</label>
+                        <div class="relative">
+                            <input type="text" x-model="shareSearch" @focus="loadUserListForSharing()" placeholder="Ketik nama user..." class="input w-full">
+                            <div x-show="shareSearch.length > 0" @click.outside="shareSearch = ''" class="absolute z-10 w-full bg-white border rounded-lg mt-1 max-h-48 overflow-y-auto shadow-lg">
+                                <template x-for="u in filteredUserList" :key="u.username">
+                                    <div @click="selectUserForSharing(u.username)" class="px-4 py-2 hover:bg-blue-50 cursor-pointer" x-text="u.username"></div>
+                                </template>
+                                <div x-show="filteredUserList.length === 0" class="px-4 py-2 text-gray-500">Tidak ditemukan</div>
+                            </div>
+                        </div>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            <template x-for="sharedUser in arsipForm.sharedWith" :key="sharedUser">
+                                <span class="badge bg-blue-100 text-blue-800 flex items-center">
+                                    <span x-text="sharedUser"></span>
+                                    <button @click.prevent="removeSharedUser(sharedUser)" class="ml-2 text-blue-600 hover:text-blue-800"><i class="fas fa-times-circle"></i></button>
+                                </span>
+                            </template>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-2">Upload File</label>
+                        <div x-show="!arsipForm.fileUrl" class="upload-area">
+                            <div x-show="!uploading">
+                                <i class="fas fa-cloud-upload-alt text-4xl text-blue-600 mb-3"></i>
+                                <p class="mb-2">Tarik & lepas file atau klik untuk memilih</p>
+                                <label class="btn-primary inline-block text-white px-4 py-2 rounded-lg cursor-pointer">
+                                    <i class="fas fa-file-upload mr-2"></i>Pilih File
+                                    <input type="file" @change="handleFileUpload($event)" class="hidden" accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png,.txt">
+                                </label>
+                            </div>
+                            <div x-show="uploading" class="py-4">
+                                <div class="loader mx-auto mb-3"></div>
+                                <p>Mengunggah...</p>
+                            </div>
+                        </div>
+                        <div x-show="arsipForm.fileUrl" class="border rounded-xl p-4 flex items-center justify-between">
+                            <div class="flex items-center">
+                                <i :class="getFileIcon(arsipForm.jenis)" class="text-2xl text-blue-600 mr-3"></i>
+                                <div>
+                                    <p class="font-medium" x-text="arsipForm.fileName || 'File terunggah'"></p>
+                                </div>
+                            </div>
+                            <div>
+                                <a :href="arsipForm.fileUrl" target="_blank" class="text-blue-600 mr-3"><i class="fas fa-eye"></i></a>
+                                <button type="button" @click="arsipForm.fileUrl = ''" class="text-red-600"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex justify-end space-x-3 pt-4 border-t">
+                        <button type="button" @click="closeArsipModal()" class="px-5 py-2.5 btn-secondary rounded-xl">Batal</button>
+                        <button type="submit" class="btn-primary text-white px-5 py-2.5 rounded-xl flex justify-center items-center w-48" :disabled="uploading">
+                            <span x-show="!uploading" x-text="showAddArsipModal ? 'Tambah Arsip' : 'Simpan Perubahan'"></span>
+                            <span x-show="uploading">
+                                <i class="fas fa-spinner fa-spin mr-2"></i>
+                                <span x-text="showAddArsipModal ? 'Menambahkan...' : 'Menyimpan...'"></span>
+                            </span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function userApp() {
+            return {
+                // State
+                activeTab: 'dashboard',
+                sidebarOpen: false,
+                loading: true,
+                uploading: false,
+                searchQuery: '',
+                archiveView: 'grid',
+                kategoriFilter: 'all',
+                jenisFilter: 'all',
+                startDateFilter: '',
+                endDateFilter: '',
+                arsipCurrentPage: 1,
+                arsipPerPage: 8,
+                activityCurrentPage: 1,
+                activityPerPage: 10,
+                activityDateFilter: 'all',
+                arsipList: [],
+                myArsipList: [],
+                sharedArsipList: [],
+                recentActivities: [],
+                userListForSharing: [],
+                stats: {
+                    totalArsip: 0,
+                    myArsip: 0,
+                    sharedArsip: 0
+                },
+                showAddArsipModal: false,
+                showEditArsipModal: false,
+                arsipForm: {
+                    id: '',
+                    nama: '',
+                    kategori: '',
+                    jenis: '',
+                    fileUrl: '',
+                    sharedWith: []
+                },
+                passwordForm: {
+                    oldPassword: '',
+                    newPassword: '',
+                    confirmPassword: ''
+                },
+                passwordVisibility: {
+                    old: false,
+                    new: false,
+                    confirm: false
+                },
+                shareSearch: '',
+                alert: {
+                    show: false,
+                    type: 'success',
+                    message: ''
+                },
+
+                // Computed Properties (Getters)
+                get currentArsipList() {
+                    if (this.activeTab === 'arsipSaya') return this.myArsipList;
+                    if (this.activeTab === 'sharedWithMe') return this.sharedArsipList;
+                    return this.arsipList;
+                },
+                get filteredArsip() {
+                    const currentUser = '<?= user.username ?>';
+                    return this.currentArsipList.filter(arsip => {
+                        if (this.activeTab === 'arsip' && arsip.dibuat === currentUser && String(arsip.kategori).trim().toLowerCase() === 'privasi') {
+                            return false;
+                        }
+                        if (this.activeTab === 'arsipSaya' && String(arsip.kategori).trim().toLowerCase() !== 'privasi') {
+                            return false;
+                        }
+                        const searchMatch = !this.searchQuery || ['nama', 'kategori', 'jenis', 'dibuat'].some(prop => String(arsip[prop]).toLowerCase().includes(this.searchQuery.toLowerCase()));
+                        const kategoriMatch = this.kategoriFilter === 'all' || arsip.kategori === this.kategoriFilter;
+                        const jenisMatch = this.jenisFilter === 'all' || arsip.jenis === this.jenisFilter;
+                        const dateMatch = (() => {
+                            if (!this.startDateFilter && !this.endDateFilter) return true;
+                            const arsipDate = new Date(arsip.tanggal);
+                            if (this.startDateFilter && arsipDate < new Date(this.startDateFilter)) return false;
+                            if (this.endDateFilter) {
+                                const end = new Date(this.endDateFilter);
+                                end.setHours(23, 59, 59, 999);
+                                if (arsipDate > end) return false;
+                            }
+                            return true;
+                        })();
+                        return searchMatch && kategoriMatch && jenisMatch && dateMatch;
+                    }).sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+                },
+                get paginatedArsip() {
+                    return this.filteredArsip.slice((this.arsipCurrentPage - 1) * this.arsipPerPage, this.arsipCurrentPage * this.arsipPerPage);
+                },
+                get totalArsipPages() {
+                    return Math.ceil(this.filteredArsip.length / this.arsipPerPage);
+                },
+                get arsipShowingInfo() {
+                    const total = this.filteredArsip.length;
+                    if (total === 0) return '0 arsip';
+                    const start = (this.arsipCurrentPage - 1) * this.arsipPerPage + 1;
+                    const end = Math.min(start + this.arsipPerPage - 1, total);
+                    return `Menampilkan ${start}-${end} dari ${total} arsip`;
+                },
+                get filteredActivities() {
+                    const now = new Date();
+                    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                    const startOfWeek = new Date(today);
+                    startOfWeek.setDate(today.getDate() - today.getDay());
+                    return this.recentActivities.filter(activity => {
+                        if (this.activityDateFilter === 'all') return true;
+                        const activityDate = new Date(activity.timestamp);
+                        if (this.activityDateFilter === 'today') return activityDate >= today;
+                        if (this.activityDateFilter === 'week') return activityDate >= startOfWeek;
+                        return true;
+                    });
+                },
+                get paginatedActivities() {
+                    if (this.activityPerPage === 'all') return this.filteredActivities;
+                    return this.filteredActivities.slice((this.activityCurrentPage - 1) * this.activityPerPage, this.activityCurrentPage * this.activityPerPage);
+                },
+                get totalActivityPages() {
+                    if (this.activityPerPage === 'all') return 1;
+                    return Math.ceil(this.filteredActivities.length / this.activityPerPage);
+                },
+                get activityShowingInfo() {
+                    const total = this.filteredActivities.length;
+                    if (total === 0) return '0 aktivitas';
+                    if (this.activityPerPage === 'all') return `Menampilkan semua ${total} aktivitas`;
+                    const start = (this.activityCurrentPage - 1) * this.activityPerPage + 1;
+                    const end = Math.min(start + this.activityPerPage - 1, total);
+                    return `Menampilkan ${start} - ${end} dari ${total} aktivitas`;
+                },
+                get filteredUserList() {
+                    if (!this.shareSearch) return [];
+                    return this.userListForSharing.filter(user => user.username !== '<?= user.username ?>' && !this.arsipForm.sharedWith.includes(user.username) && user.username.toLowerCase().includes(this.shareSearch.toLowerCase()));
+                },
+
+                // Methods
+                async init() {
+                    await this.loadDashboardData();
+                    const watcher = (prop) => this.$watch(prop, () => {
+                        this.arsipCurrentPage = 1;
+                    });
+                    ['activeTab', 'searchQuery', 'kategoriFilter', 'jenisFilter', 'startDateFilter', 'endDateFilter'].forEach(watcher);
+                },
+                async loadDashboardData() {
+                    this.loading = true;
+                    try {
+                        const [arsip, myArsip, shared, activity] = await Promise.all([this.callGAS('getPublicAndUserArsip'), this.callGAS('getMyArsip'), this.callGAS('getSharedWithMeArsip'), this.callGAS('getRecentActivity')]);
+                        if (arsip.success) {
+                            this.arsipList = arsip.data;
+                            this.stats.totalArsip = arsip.data.filter(a => String(a.kategori).trim().toLowerCase() !== 'privasi' || a.dibuat !== '<?= user.username ?>').length;
+                        }
+                        if (myArsip.success) {
+                            this.myArsipList = myArsip.data;
+                            this.stats.myArsip = myArsip.data.length;
+                        }
+                        if (shared.success) {
+                            this.sharedArsipList = shared.data;
+                            this.stats.sharedArsip = shared.data.length;
+                        }
+                        if (activity.success) {
+                            const currentUser = '<?= user.username ?>';
+                            this.recentActivities = activity.data.filter(act => act.username === currentUser);
+                        }
+                    } catch (e) {
+                        this.showAlert('error', 'Gagal memuat data dashboard.');
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+                resetFilters() {
+                    this.searchQuery = '';
+                    this.kategoriFilter = 'all';
+                    this.jenisFilter = 'all';
+                    this.startDateFilter = '';
+                    this.endDateFilter = '';
+                },
+                nextArsipPage() {
+                    if (this.arsipCurrentPage < this.totalArsipPages) this.arsipCurrentPage++;
+                },
+                prevArsipPage() {
+                    if (this.arsipCurrentPage > 1) this.arsipCurrentPage--;
+                },
+                setActivityDateFilter(filter) {
+                    this.activityDateFilter = filter;
+                    this.activityCurrentPage = 1;
+                },
+                nextActivityPage() {
+                    if (this.activityCurrentPage < this.totalActivityPages) this.activityCurrentPage++;
+                },
+                prevActivityPage() {
+                    if (this.activityCurrentPage > 1) this.activityCurrentPage--;
+                },
+                async loadUserListForSharing() {
+                    if (this.userListForSharing.length > 0) return;
+                    const result = await this.callGAS('getSharableUsers');
+                    if (result.success) this.userListForSharing = result.data;
+                },
+                selectUserForSharing(username) {
+                    if (!this.arsipForm.sharedWith.includes(username)) this.arsipForm.sharedWith.push(username);
+                    this.shareSearch = '';
+                },
+                removeSharedUser(username) {
+                    this.arsipForm.sharedWith = this.arsipForm.sharedWith.filter(u => u !== username);
+                },
+                async submitArsip() {
+                    this.uploading = true;
+                    const data = { ...this.arsipForm,
+                        sharedWith: this.arsipForm.sharedWith.join(',')
+                    };
+                    try {
+                        const result = this.showAddArsipModal ? await this.callGAS("addArsip", data) : await this.callGAS("updateArsip", data.id, data);
+                        if (result.success) {
+                            this.showAlert("success", result.message);
+                            this.closeArsipModal();
+                            await this.loadDashboardData();
+                        } else {
+                            this.showAlert("error", result.message);
+                        }
+                    } catch (e) {
+                        this.showAlert("error", "Gagal menyimpan arsip. Pastikan Anda memiliki izin.");
+                    } finally {
+                        this.uploading = false;
+                    }
+                },
+                async changePassword() {
+                    if (this.passwordForm.newPassword.length < 4) {
+                        this.showAlert('error', 'Password baru minimal harus 4 karakter.');
+                        return;
+                    }
+                    if (this.passwordForm.newPassword !== this.passwordForm.confirmPassword) {
+                        this.showAlert('error', 'Konfirmasi password baru tidak cocok.');
+                        return;
+                    }
+                    try {
+                        const result = await this.callGAS('updateMyPassword', this.passwordForm.oldPassword, this.passwordForm.newPassword);
+                        if (result.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Berhasil!',
+                                text: result.message,
+                                timer: 2500,
+                                showConfirmButton: false
+                            });
+                            this.passwordForm = {
+                                oldPassword: '',
+                                newPassword: '',
+                                confirmPassword: ''
+                            };
+                            this.passwordVisibility = {
+                                old: false,
+                                new: false,
+                                confirm: false
+                            };
+                        } else {
+                            this.showAlert('error', result.message);
+                        }
+                    } catch (e) {
+                        this.showAlert('error', 'Terjadi kesalahan saat mengubah password.');
+                    }
+                },
+                async handleFileUpload(event) {
+                    const file = event.target.files[0];
+                    if (!file || !this.arsipForm.nama || !this.arsipForm.kategori) {
+                        if (file) this.showAlert('error', 'Isi Nama dan Kategori arsip dulu.');
+                        return;
+                    }
+                    this.uploading = true;
+                    const reader = new FileReader();
+                    reader.onload = async (e) => {
+                        const data = {
+                            base64: e.target.result.split(',')[1],
+                            originalName: file.name,
+                            mimeType: file.type,
+                            arsipNama: this.arsipForm.nama,
+                            kategori: this.arsipForm.kategori
+                        };
+                        try {
+                            const result = await this.callGAS("uploadFile", data);
+                            if (result.success) {
+                                this.arsipForm.fileUrl = result.fileUrl;
+                                this.arsipForm.fileName = data.originalName;
+                                this.showAlert("success", "File berhasil diunggah.");
+                            } else {
+                                this.showAlert("error", result.message);
+                            }
+                        } catch (err) {
+                            this.showAlert("error", "Kesalahan teknis saat unggah.");
+                        } finally {
+                            this.uploading = false;
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                },
+                editArsip(arsip) {
+                    const shared = arsip.sharedWith ? String(arsip.sharedWith).split(',').map(u => u.trim()).filter(Boolean) : [];
+                    this.arsipForm = { ...arsip,
+                        sharedWith: shared
+                    };
+                    this.showEditArsipModal = true;
+                },
+                deleteArsipConfirm(arsip) {
+                    Swal.fire({
+                        title: 'Anda yakin?',
+                        text: `Arsip "${arsip.nama}" akan dihapus permanen!`,
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#d33',
+                        confirmButtonText: 'Ya, hapus!'
+                    }).then(r => {
+                        if (r.isConfirmed) this.deleteArsip(arsip.id);
+                    });
+                },
+                async deleteArsip(id) {
+                    try {
+                        const result = await this.callGAS("deleteArsip", id);
+                        if (result.success) {
+                            this.showAlert("success", result.message);
+                            await this.loadDashboardData();
+                        } else {
+                            this.showAlert("error", result.message);
+                        }
+                    } catch (e) {
+                        this.showAlert("error", "Gagal menghapus arsip. Pastikan Anda memiliki izin.");
+                    }
+                },
+                closeArsipModal() {
+                    this.showAddArsipModal = false;
+                    this.showEditArsipModal = false;
+                    this.arsipForm = {
+                        id: '',
+                        nama: '',
+                        kategori: '',
+                        jenis: '',
+                        fileUrl: '',
+                        sharedWith: []
+                    };
+                    this.shareSearch = '';
+                },
+                showAlert(type, message) {
+                    this.alert = {
+                        show: true,
+                        type,
+                        message
+                    };
+                    setTimeout(() => this.hideAlert(), 5000);
+                },
+                hideAlert() {
+                    this.alert.show = false;
+                },
+                async handleLogout() {
+                    Swal.fire({
+                        title: 'Yakin ingin keluar?',
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonText: 'Logout'
+                    }).then(async r => {
+                        if (r.isConfirmed) {
+                            await this.callGAS('logout');
+                            window.top.location.href = '<?= ScriptApp.getService().getUrl() ?>?page=login';
+                        }
+                    });
+                },
+                getFileIcon(jenis) {
+                    const i = {
+                        PDF: 'fa-file-pdf',
+                        DOCX: 'fa-file-word',
+                        XLSX: 'fa-file-excel',
+                        JPG: 'fa-file-image',
+                        PNG: 'fa-file-image',
+                        TXT: 'fa-file-alt'
+                    };
+                    return 'fas ' + (i[jenis] || 'fa-file');
+                },
+                getCategoryClass(kategori) {
+                    const categories = {
+                        'Privasi': {
+                            bg: 'bg-red-500',
+                            badge: 'bg-red-100 text-red-800',
+                            button: 'bg-red-600 hover:bg-red-700',
+                            iconBg: 'bg-red-100 text-red-700 hover:bg-red-200'
+                        },
+                        'Surat': {
+                            bg: 'bg-blue-500',
+                            badge: 'bg-blue-100 text-blue-800',
+                            button: 'bg-blue-600 hover:bg-blue-700',
+                            iconBg: 'bg-blue-100 text-blue-700 hover:bg-blue-200'
+                        },
+                        'Surat Keputusan': {
+                            bg: 'bg-indigo-500',
+                            badge: 'bg-indigo-100 text-indigo-800',
+                            button: 'bg-indigo-600 hover:bg-indigo-700',
+                            iconBg: 'bg-indigo-100 text-indigo-700 hover:bg-indigo-200'
+                        },
+                        'Surat Undangan': {
+                            bg: 'bg-purple-500',
+                            badge: 'bg-purple-100 text-purple-800',
+                            button: 'bg-purple-600 hover:bg-purple-700',
+                            iconBg: 'bg-purple-100 text-purple-700 hover:bg-purple-200'
+                        },
+                        'Surat Tugas': {
+                            bg: 'bg-green-500',
+                            badge: 'bg-green-100 text-green-800',
+                            button: 'bg-green-600 hover:bg-green-700',
+                            iconBg: 'bg-green-100 text-green-700 hover:bg-green-200'
+                        },
+                        'Surat Pernyataan': {
+                            bg: 'bg-amber-500',
+                            badge: 'bg-amber-100 text-amber-800',
+                            button: 'bg-amber-600 hover:bg-amber-700',
+                            iconBg: 'bg-amber-100 text-amber-700 hover:bg-amber-200'
+                        },
+                        'Surat Keterangan': {
+                            bg: 'bg-teal-500',
+                            badge: 'bg-teal-100 text-teal-800',
+                            button: 'bg-teal-600 hover:bg-teal-700',
+                            iconBg: 'bg-teal-100 text-teal-700 hover:bg-teal-200'
+                        },
+                        'Arsip': {
+                            bg: 'bg-slate-500',
+                            badge: 'bg-slate-200 text-slate-800',
+                            button: 'bg-slate-600 hover:bg-slate-700',
+                            iconBg: 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        }
+                    };
+                    return categories[kategori] || {
+                        bg: 'bg-gray-500',
+                        badge: 'bg-gray-100 text-gray-800',
+                        button: 'bg-gray-600 hover:bg-gray-700',
+                        iconBg: 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    };
+                },
+                getPageDescription() {
+                    const d = {
+                        dashboard: 'Ringkasan aktivitas dan arsip Anda',
+                        arsip: 'Lihat semua arsip publik dan milik Anda',
+                        arsipSaya: 'Kelola dokumen pribadi Anda',
+                        sharedWithMe: 'Arsip yang dibagikan oleh user lain',
+                        settings: 'Ubah kata sandi dan pengaturan akun Anda'
+                    };
+                    return d[this.activeTab];
+                },
+                getPageTitle() {
+                    const t = {
+                        dashboard: 'Dashboard',
+                        arsip: 'Kelola Arsip Publik & Pribadi',
+                        arsipSaya: 'Arsip Saya',
+                        sharedWithMe: 'Dibagikan ke Saya',
+                        settings: 'Pengaturan Akun'
+                    };
+                    return t[this.activeTab];
+                },
+                getPageIcon() {
+                    const i = {
+                        dashboard: 'fa-chart-pie',
+                        arsip: 'fa-folder',
+                        arsipSaya: 'fa-user-lock',
+                        sharedWithMe: 'fa-share-alt',
+                        settings: 'fa-cog'
+                    };
+                    return 'fas ' + i[this.activeTab];
+                },
+                formatDate(dateStr) {
+                    try {
+                        return new Date(dateStr).toLocaleDateString('id-ID', {
+                            year: 'numeric',
+                            month: 'long',
+                            day: 'numeric'
+                        });
+                    } catch {
+                        return dateStr;
+                    }
+                },
+                formatRelativeTime(dateStr) {
+                    try {
+                        const n = new Date(),
+                            d = new Date(dateStr),
+                            s = Math.round((n - d) / 1000),
+                            m = Math.round(s / 60),
+                            h = Math.round(m / 60),
+                            day = Math.round(h / 24);
+                        if (s < 60) return "Baru saja";
+                        if (m < 60) return `${m} menit lalu`;
+                        if (h < 24) return `${h} jam lalu`;
+                        if (day < 7) return `${day} hari lalu`;
+                        return this.formatDate(dateStr);
+                    } catch {
+                        return dateStr;
+                    }
+                },
+                getActivityDetails(action) {
+                    const d = {
+                        add: {
+                            icon: 'fa-plus',
+                            color: 'bg-blue-100 text-blue-600',
+                            text: 'File ditambahkan oleh'
+                        },
+                        update: {
+                            icon: 'fa-edit',
+                            color: 'bg-amber-100 text-amber-600',
+                            text: 'File diperbarui oleh'
+                        },
+                        delete: {
+                            icon: 'fa-trash',
+                            color: 'bg-red-100 text-red-600',
+                            text: 'File dihapus oleh'
+                        }
+                    };
+                    return d[action] || {
+                        icon: 'fa-info-circle',
+                        color: 'bg-gray-100',
+                        text: 'Aktivitas oleh'
+                    };
+                },
+                async callGAS(func, ...args) {
+                    return new Promise((resolve, reject) => google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[func](...args));
+                }
+            }
+        }
+    </script>
+</body>
+
+</html>
